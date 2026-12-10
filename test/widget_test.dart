@@ -1,7 +1,6 @@
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vibely/main.dart';
-
+import 'package:vibely/app/app.dart';
 void main() {
   testWidgets('Vibely app launches successfully', (WidgetTester tester) async {
     await tester.pumpWidget(const VibelyApp());
