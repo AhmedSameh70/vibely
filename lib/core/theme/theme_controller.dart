@@ -8,7 +8,7 @@ class ThemeController extends GetxController {
 
   ThemeController({required this.preferences});
 
-  static const String _themeKey = 'is_dark_mode';
+  static const String _themeKey = 'app_theme_mode';
 
   late final Rx<ThemeMode> themeMode;
 
@@ -18,24 +18,22 @@ class ThemeController extends GetxController {
   void onInit() {
     super.onInit();
 
-    final isDark = preferences.getBool(_themeKey) ?? true;
+    // Restore the previously selected theme.
+    final savedMode = preferences.getString(_themeKey);
 
-    themeMode = (isDark ? ThemeMode.dark : ThemeMode.light).obs;
+    themeMode = _getThemeMode(savedMode).obs;
   }
 
-  Future<void> toggleTheme() async {
-    final newMode = isDarkMode
-        ? ThemeMode.light
-        : ThemeMode.dark;
-
-    themeMode.value = newMode;
-
-    Get.changeThemeMode(newMode);
-
-    await preferences.setBool(
-      _themeKey,
-      newMode == ThemeMode.dark,
-    );
+  ThemeMode _getThemeMode(String? value) {
+    switch (value) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      case 'system':
+      default:
+        return ThemeMode.system;
+    }
   }
 
   Future<void> setTheme(ThemeMode mode) async {
@@ -43,9 +41,17 @@ class ThemeController extends GetxController {
 
     Get.changeThemeMode(mode);
 
-    await preferences.setBool(
+    await preferences.setString(
       _themeKey,
-      mode == ThemeMode.dark,
+      mode.name,
     );
+  }
+
+  Future<void> toggleTheme() async {
+    final newMode = isDarkMode
+        ? ThemeMode.light
+        : ThemeMode.dark;
+
+    await setTheme(newMode);
   }
 }

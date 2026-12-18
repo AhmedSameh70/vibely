@@ -1,10 +1,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import 'package:firebase_auth/firebase_auth.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_controller.dart';
-import '../features/authentication/presentation/screens/login_screen.dart';
+import 'routes/app_pages.dart';
+import 'routes/app_routes.dart';
 
 class VibelyApp extends StatelessWidget {
   const VibelyApp({super.key});
@@ -16,18 +17,16 @@ class VibelyApp extends StatelessWidget {
     return Obx(
           () => GetMaterialApp(
         debugShowCheckedModeBanner: false,
-
         title: 'Vibely',
 
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-
         themeMode: themeController.themeMode.value,
 
-        home: LoginScreen(
-          isDark: themeController.isDarkMode,
-          onToggleTheme: themeController.toggleTheme,
-        ),
+            initialRoute: FirebaseAuth.instance.currentUser == null
+                ? AppRoutes.login
+                : AppRoutes.home,
+        getPages: AppPages.pages,
       ),
     );
   }
