@@ -1,6 +1,6 @@
 
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+
 import 'package:get/get.dart';
 
 import '../../domain/entities/message.dart';
@@ -81,12 +81,7 @@ class MessageController extends GetxController {
       );
 
       return true;
-    } catch (error, stackTrace) {
-      debugPrint('========== SEND MESSAGE ERROR ==========');
-      debugPrint('Error: $error');
-      debugPrint('Stack trace: $stackTrace');
-      debugPrint('========================================');
-
+    } catch (_) {
       errorMessage.value = 'Unable to send message.';
       return false;
     } finally {

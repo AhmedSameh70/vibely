@@ -1,7 +1,6 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../../profile/domain/usecases/get_public_user_by_id_usecase.dart';
@@ -55,11 +54,9 @@ class ConversationController extends GetxController {
 
       currentConversation.value = conversation;
       return conversation;
-    } catch (error, stackTrace) {
-      debugPrint('Start conversation error: $error');
-      debugPrint('Stack trace: $stackTrace');
-
-      errorMessage.value = 'Unable to start conversation. Please try again.';
+    } catch (_) {
+      errorMessage.value =
+      'Unable to start conversation. Please try again.';
       return null;
     } finally {
       isLoading.value = false;
@@ -86,18 +83,12 @@ class ConversationController extends GetxController {
 
         _loadOtherUsers(updatedConversations, userId);
       },
-      onError: (error, stackTrace) {
-        debugPrint('Watch conversations error: $error');
-        debugPrint('Stack trace: $stackTrace');
-
+      onError: (error) {
         errorMessage.value = 'Unable to load conversations.';
         isWatchingConversations.value = false;
       },
     );
   }
-
-  // Loads the public profile of the other participant in each conversation.
-
 
   // Loads the public profile of the other participant in each conversation.
   Future<void> _loadOtherUsers(
@@ -123,16 +114,11 @@ class ConversationController extends GetxController {
         } else {
           _loadedUserIds.remove(otherUserId);
         }
-      } catch (error, stackTrace) {
-        debugPrint('Load public profile error: $error');
-        debugPrint('Stack trace: $stackTrace');
-
+      } catch (_) {
         _loadedUserIds.remove(otherUserId);
       }
     }
   }
-
-
 
   @override
   void onClose() {

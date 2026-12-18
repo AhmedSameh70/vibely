@@ -1,7 +1,5 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 
 import '../models/message_model.dart';
 
@@ -34,15 +32,6 @@ class MessageRemoteDataSource {
       message.conversationId,
     ).doc();
 
-    // Check authenticated identity.
-    final authUid = FirebaseAuth.instance.currentUser?.uid;
-
-    debugPrint('========== AUTH IDENTITY CHECK ==========');
-    debugPrint('Firebase Auth UID: $authUid');
-    debugPrint('Message Sender ID: ${message.senderId}');
-    debugPrint('Are they equal: ${authUid == message.senderId}');
-    debugPrint('=========================================');
-
     await database.runTransaction((transaction) async {
       final conversationSnapshot =
       await transaction.get(conversationRef);
@@ -71,22 +60,6 @@ class MessageRemoteDataSource {
       }
 
       final recipientId = recipientIds.first;
-
-      // Diagnostic information.
-      final unreadCounts =
-          conversationData['unreadCounts'] as Map? ?? {};
-
-      debugPrint('========== MESSAGE SEND DEBUG ==========');
-      debugPrint('Sender: ${message.senderId}');
-      debugPrint('Recipient: $recipientId');
-      debugPrint('Participants: $participantIds');
-      debugPrint('Old unread counts: $unreadCounts');
-      debugPrint('Unread count keys: ${unreadCounts.keys.toList()}');
-      debugPrint(
-        'Conversation document ID: ${conversationRef.id}',
-      );
-      debugPrint('Message: ${message.text}');
-      debugPrint('========================================');
 
       // Save the new message.
       transaction.set(
