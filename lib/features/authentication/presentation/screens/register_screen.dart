@@ -39,7 +39,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  // Validates the username format.
   bool _isValidUsername(String username) {
     final usernameRegex = RegExp(r'^[a-zA-Z0-9_]{3,20}$');
     return usernameRegex.hasMatch(username);
@@ -59,12 +58,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    // Username will be connected to the registration flow in the next step.
     final success = await authController.signUp(
       email: _emailController.text.trim(),
       password: _passwordController.text,
       displayName: _nameController.text.trim(),
-      username: _usernameController.text.trim().toLowerCase(),
+      username: username.toLowerCase(),
     );
 
     if (!mounted) return;
@@ -81,61 +79,80 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create Account'),
+        toolbarHeight: 54,
+        title: const Text(
+          'Create Account',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-                const Text(
+                Text(
                   'Join Vibely',
-                  style: TextStyle(
-                    fontSize: 30,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontSize: 25,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 5),
 
-                const Text('Create your account to get started.'),
+                Text(
+                  'Create your account to get started.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
 
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
 
                 AuthTextField(
                   controller: _nameController,
                   hintText: 'Full name',
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 11),
 
                 AuthTextField(
                   controller: _usernameController,
                   hintText: 'Username',
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
 
-                Text(
-                  '3–20 characters. Letters, numbers, and underscores only.',
-                  style: Theme.of(context).textTheme.bodySmall,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    '3–20 characters. Letters, numbers, and underscores only.',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 11),
 
                 AuthTextField(
                   controller: _emailController,
                   hintText: 'Email address',
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 11),
 
                 AuthTextField(
                   controller: _passwordController,
@@ -143,7 +160,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   obscureText: true,
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 19),
 
                 Obx(
                       () => AuthButton(

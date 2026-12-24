@@ -13,9 +13,14 @@ class LightTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.light,
+      ).copyWith(
         primary: AppColors.primary,
+        onPrimary: Colors.white,
         secondary: AppColors.secondary,
+        onSecondary: Colors.white,
+        tertiary: AppColors.tertiary,
         surface: AppColors.lightSurface,
+        onSurface: AppColors.lightText,
         error: AppColors.error,
       ),
 
@@ -25,6 +30,7 @@ class LightTheme {
         backgroundColor: AppColors.lightBackground,
         foregroundColor: AppColors.lightText,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
       ),
 
@@ -62,7 +68,7 @@ class LightTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.darkBackground,
+          foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 54),
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -91,6 +97,8 @@ class LightTheme {
           color: AppColors.lightSecondaryText,
         ),
       ),
+
+      dividerColor: AppColors.borderLight,
     );
   }
 }

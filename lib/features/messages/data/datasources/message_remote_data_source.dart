@@ -7,11 +7,8 @@ import '../models/message_model.dart';
 class MessageRemoteDataSource {
   final FirebaseFirestore database;
 
-  MessageRemoteDataSource({
-    required this.database,
-  });
+  MessageRemoteDataSource({required this.database});
 
-  // Returns the messages collection for a conversation.
   CollectionReference<Map<String, dynamic>> _messagesCollection(
       String conversationId,
       ) {
@@ -21,23 +18,33 @@ class MessageRemoteDataSource {
         .collection('messages');
   }
 
-  // Sends a message and updates the conversation preview
-  // and recipient unread count atomically.
+  // Sends a message using a stable ID and prevents duplicate writes.
   Future<void> sendMessage(MessageModel message) async {
+    if (message.id.isEmpty) {
+      throw Exception('Message ID cannot be empty.');
+    }
+
     final conversationRef = database
         .collection('conversations')
         .doc(message.conversationId);
 
     final messageRef = _messagesCollection(
       message.conversationId,
-    ).doc();
+    ).doc(message.id);
 
     await database.runTransaction((transaction) async {
       final conversationSnapshot =
       await transaction.get(conversationRef);
 
+      final messageSnapshot =
+      await transaction.get(messageRef);
+
       if (!conversationSnapshot.exists) {
         throw Exception('Conversation does not exist.');
+      }
+
+      if (messageSnapshot.exists) {
+        return;
       }
 
       final conversationData = conversationSnapshot.data()!;
@@ -50,7 +57,6 @@ class MessageRemoteDataSource {
         throw Exception('Sender is not a conversation participant.');
       }
 
-      // Identify the recipient.
       final recipientIds = participantIds
           .where((userId) => userId != message.senderId)
           .toList();
@@ -61,16 +67,16 @@ class MessageRemoteDataSource {
 
       final recipientId = recipientIds.first;
 
-      // Save the new message.
       transaction.set(
         messageRef,
         {
           ...message.toMap(),
           'createdAt': FieldValue.serverTimestamp(),
+          'deliveredAt': null,
+          'readAt': null,
         },
       );
 
-      // Update the conversation preview and recipient unread count.
       transaction.update(conversationRef, {
         'lastMessage': message.text,
         'lastMessageAt': FieldValue.serverTimestamp(),
@@ -80,7 +86,82 @@ class MessageRemoteDataSource {
     });
   }
 
-  // Marks messages as read for a specific participant.
+  // Marks incoming messages as delivered.
+  Future<void> markMessagesAsDelivered({
+    required String conversationId,
+    required String userId,
+  }) async {
+    final messagesSnapshot = await _messagesCollection(conversationId)
+        .where('senderId', isNotEqualTo: userId)
+        .get();
+
+    final pendingMessages = messagesSnapshot.docs.where((document) {
+      return document.data()['deliveredAt'] == null;
+    }).toList();
+
+    await _updateMessagesInBatches(
+      pendingMessages,
+          (batch, document) {
+        batch.update(document.reference, {
+          'deliveredAt': FieldValue.serverTimestamp(),
+        });
+      },
+    );
+  }
+
+  // Marks incoming messages as read.
+  Future<void> markMessagesAsRead({
+    required String conversationId,
+    required String userId,
+  }) async {
+    final messagesSnapshot = await _messagesCollection(conversationId)
+        .where('senderId', isNotEqualTo: userId)
+        .get();
+
+    final unreadMessages = messagesSnapshot.docs.where((document) {
+      return document.data()['readAt'] == null;
+    }).toList();
+
+    await _updateMessagesInBatches(
+      unreadMessages,
+          (batch, document) {
+        final data = document.data();
+
+        batch.update(document.reference, {
+          if (data['deliveredAt'] == null)
+            'deliveredAt': FieldValue.serverTimestamp(),
+          'readAt': FieldValue.serverTimestamp(),
+        });
+      },
+    );
+  }
+
+  // Splits large updates into safe Firestore batches.
+  Future<void> _updateMessagesInBatches(
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> documents,
+      void Function(
+          WriteBatch batch,
+          QueryDocumentSnapshot<Map<String, dynamic>> document,
+          ) update,
+      ) async {
+    const batchSize = 450;
+
+    for (var i = 0; i < documents.length; i += batchSize) {
+      final batch = database.batch();
+
+      final end = (i + batchSize < documents.length)
+          ? i + batchSize
+          : documents.length;
+
+      for (final document in documents.sublist(i, end)) {
+        update(batch, document);
+      }
+
+      await batch.commit();
+    }
+  }
+
+  // Resets the current user's unread conversation count.
   Future<void> markAsRead({
     required String conversationId,
     required String userId,
@@ -106,7 +187,6 @@ class MessageRemoteDataSource {
         throw Exception('User is not a conversation participant.');
       }
 
-      // Reset only this user's unread count.
       transaction.update(conversationRef, {
         'unreadCounts.$userId': 0,
       });
@@ -114,9 +194,7 @@ class MessageRemoteDataSource {
   }
 
   // Watches conversation messages in real time.
-  Stream<List<MessageModel>> watchMessages(
-      String conversationId,
-      ) {
+  Stream<List<MessageModel>> watchMessages(String conversationId) {
     return _messagesCollection(conversationId)
         .orderBy('createdAt', descending: false)
         .snapshots()

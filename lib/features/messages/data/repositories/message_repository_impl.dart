@@ -15,12 +15,13 @@ class MessageRepositoryImpl implements MessageRepository {
 
   @override
   Future<void> sendMessage({
+    required String messageId,
     required String conversationId,
     required String senderId,
     required String text,
   }) async {
     final message = MessageModel(
-      id: '',
+      id: messageId,
       conversationId: conversationId,
       senderId: senderId,
       text: text,
@@ -32,11 +33,31 @@ class MessageRepositoryImpl implements MessageRepository {
 
   @override
   Stream<List<Message>> watchMessages(String conversationId) {
-    return remoteDataSource
-        .watchMessages(conversationId)
-        .map((models) {
+    return remoteDataSource.watchMessages(conversationId).map((models) {
       return models.map((model) => model.toEntity()).toList();
     });
+  }
+
+  @override
+  Future<void> markMessagesAsDelivered({
+    required String conversationId,
+    required String userId,
+  }) {
+    return remoteDataSource.markMessagesAsDelivered(
+      conversationId: conversationId,
+      userId: userId,
+    );
+  }
+
+  @override
+  Future<void> markMessagesAsRead({
+    required String conversationId,
+    required String userId,
+  }) {
+    return remoteDataSource.markMessagesAsRead(
+      conversationId: conversationId,
+      userId: userId,
+    );
   }
 
   @override

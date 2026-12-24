@@ -1,10 +1,11 @@
-// Provides centralized access to Cloud Firestore.
-import '../../core/services/firestore_service.dart';
+
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/services/firestore_service.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../features/authentication/presentation/bindings/auth_binding.dart';
+import '../../features/notifications/data/services/push_notification_service.dart';
 
 class InitialBinding extends Bindings {
   @override
@@ -16,10 +17,14 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
 
-    // Register FirestoreService as a permanent dependency.
-    // This makes the database service available throughout the app.
     Get.put<FirestoreService>(
       FirestoreService(),
+      permanent: true,
+    );
+
+    // Register Push Notification Service.
+    Get.put<PushNotificationService>(
+      PushNotificationService(),
       permanent: true,
     );
 

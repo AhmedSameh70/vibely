@@ -10,6 +10,8 @@ class MessageModel {
   final String senderId;
   final String text;
   final DateTime createdAt;
+  final DateTime? deliveredAt;
+  final DateTime? readAt;
 
   const MessageModel({
     required this.id,
@@ -17,9 +19,10 @@ class MessageModel {
     required this.senderId,
     required this.text,
     required this.createdAt,
+    this.deliveredAt,
+    this.readAt,
   });
 
-  // Converts Firestore data into a MessageModel.
   factory MessageModel.fromMap(
       String id,
       Map<String, dynamic> map,
@@ -30,20 +33,26 @@ class MessageModel {
       senderId: map['senderId'] as String,
       text: map['text'] as String,
       createdAt: (map['createdAt'] as Timestamp).toDate(),
+      deliveredAt: (map['deliveredAt'] as Timestamp?)?.toDate(),
+      readAt: (map['readAt'] as Timestamp?)?.toDate(),
     );
   }
 
-  // Converts the model into a Firestore-compatible map.
   Map<String, dynamic> toMap() {
     return {
       'conversationId': conversationId,
       'senderId': senderId,
       'text': text,
       'createdAt': Timestamp.fromDate(createdAt),
+      'deliveredAt': deliveredAt == null
+          ? null
+          : Timestamp.fromDate(deliveredAt!),
+      'readAt': readAt == null
+          ? null
+          : Timestamp.fromDate(readAt!),
     };
   }
 
-  // Converts the data model into a domain entity.
   Message toEntity() {
     return Message(
       id: id,
@@ -51,6 +60,8 @@ class MessageModel {
       senderId: senderId,
       text: text,
       createdAt: createdAt,
+      deliveredAt: deliveredAt,
+      readAt: readAt,
     );
   }
 }

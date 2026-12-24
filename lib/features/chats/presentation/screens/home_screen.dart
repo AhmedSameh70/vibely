@@ -1,4 +1,6 @@
 
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -19,37 +21,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late final ConversationController _conversationController;
 
+  bool _showUnreadOnly = false;
+
   @override
   void initState() {
     super.initState();
 
     _conversationController = Get.find<ConversationController>();
 
-    final currentUserId =
-        Get.find<AuthController>().currentUser.value?.uid;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
 
-    if (currentUserId != null && currentUserId.isNotEmpty) {
-      _conversationController.watchConversations(currentUserId);
-    }
-  }
+      final currentUserId =
+          Get.find<AuthController>().currentUser.value?.uid;
 
-  Future<void> _logout() async {
-    final authController = Get.find<AuthController>();
-
-    if (authController.isLoading.value) return;
-
-    final success = await authController.signOut();
-
-    if (success) {
-      Get.offAllNamed(AppRoutes.login);
-    } else {
-      Get.snackbar(
-        'Logout Failed',
-        authController.errorMessage.value ?? 'Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        duration: const Duration(seconds: 5),
-      );
-    }
+      if (currentUserId != null && currentUserId.isNotEmpty) {
+        _conversationController.watchConversations(currentUserId);
+      }
+    });
   }
 
   void _openUserSearch() {
@@ -72,9 +61,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (dateTime == null) return '';
 
     final now = DateTime.now();
-    final difference = now.difference(dateTime);
 
-    if (difference.inDays == 0 && now.day == dateTime.day) {
+    final isToday = now.year == dateTime.year &&
+        now.month == dateTime.month &&
+        now.day == dateTime.day;
+
+    final yesterday = now.subtract(const Duration(days: 1));
+
+    final isYesterday = yesterday.year == dateTime.year &&
+        yesterday.month == dateTime.month &&
+        yesterday.day == dateTime.day;
+
+    if (isToday) {
       final hour = dateTime.hour % 12 == 0 ? 12 : dateTime.hour % 12;
       final minute = dateTime.minute.toString().padLeft(2, '0');
       final period = dateTime.hour >= 12 ? 'PM' : 'AM';
@@ -82,12 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return '$hour:$minute $period';
     }
 
-    if (difference.inDays == 1 ||
-        (now.year == dateTime.year &&
-            now.month == dateTime.month &&
-            now.day - dateTime.day == 1)) {
-      return 'Yesterday';
-    }
+    if (isYesterday) return 'Yesterday';
 
     if (now.year == dateTime.year) {
       return '${dateTime.day}/${dateTime.month}';
@@ -96,37 +89,138 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${dateTime.day}/${dateTime.month}/${dateTime.year}';
   }
 
+  Widget _buildHeader(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Row(
+      children: [
+        Text(
+          'Vibely',
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            fontSize: 29,
+            letterSpacing: -1.2,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        const Spacer(),
+      ],
+    );
+  }
+
   Widget _buildSearchBar(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest
-          .withValues(alpha: 0.65),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: _openUserSearch,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 15,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.search_rounded,
-                color: theme.colorScheme.onSurfaceVariant,
-                size: 23,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Search by username...',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Material(
+          color: theme.colorScheme.surfaceContainerHighest
+              .withValues(alpha: 0.48),
+          child: InkWell(
+            onTap: _openUserSearch,
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.15),
                 ),
               ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.search_rounded,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Search by username...',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 14,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(
+      BuildContext context, {
+        required String label,
+        required bool selected,
+        int? count,
+        required VoidCallback onTap,
+      }) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: selected
+          ? theme.colorScheme.primary
+          : theme.colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.42),
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 7,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: selected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outline.withValues(alpha: 0.14),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: selected
+                      ? Colors.white
+                      : theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (count != null && count > 0) ...[
+                const SizedBox(width: 7),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    count > 99 ? '99+' : '$count',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -134,44 +228,115 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildFilters(
+      BuildContext context,
+      int unreadConversations,
+      ) {
+    return Row(
+      children: [
+        _buildFilterChip(
+          context,
+          label: 'All',
+          selected: !_showUnreadOnly,
+          onTap: () {
+            setState(() => _showUnreadOnly = false);
+          },
+        ),
+        const SizedBox(width: 10),
+        _buildFilterChip(
+          context,
+          label: 'Unread',
+          count: unreadConversations,
+          selected: _showUnreadOnly,
+          onTap: () {
+            setState(() => _showUnreadOnly = true);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionHeader(
+      BuildContext context,
+      int chatCount,
+      ) {
     final theme = Theme.of(context);
 
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 110,
-            height: 110,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(35),
-            ),
-            child: Icon(
-              Icons.forum_rounded,
-              size: 55,
+    return Text(
+      '$chatCount ${chatCount == 1 ? 'chat' : 'chats'}',
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
+  Widget _buildAvatar(
+      BuildContext context,
+      PublicUser? user,
+      ) {
+    final theme = Theme.of(context);
+    final photoUrl = user?.photoUrl?.trim() ?? '';
+
+    return CircleAvatar(
+      radius: 25,
+      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+      child: photoUrl.isNotEmpty
+          ? ClipOval(
+        child: Image.network(
+          photoUrl,
+          width: 50,
+          height: 50,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return Icon(
+              Icons.person_rounded,
               color: theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'No conversations yet',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Your conversations will appear here.\n'
-                'Start connecting with people!',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.6,
-            ),
-          ),
-        ],
+              size: 29,
+            );
+          },
+        ),
+      )
+          : Icon(
+        Icons.person_rounded,
+        color: theme.colorScheme.primary,
+        size: 29,
+      ),
+    );
+  }
+
+  Widget _buildUnreadBadge(
+      BuildContext context,
+      int unreadCount,
+      ) {
+    final theme = Theme.of(context);
+
+    if (unreadCount <= 0) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      constraints: const BoxConstraints(
+        minWidth: 22,
+        minHeight: 22,
+      ),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 6,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        unreadCount > 99 ? '99+' : '$unreadCount',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          height: 1,
+        ),
       ),
     );
   }
@@ -202,103 +367,186 @@ class _HomeScreenState extends State<HomeScreen> {
           ? '@$username'
           : 'Loading profile...';
 
-      final lastMessage = conversation.lastMessage?.trim();
+      final rawMessage = conversation.lastMessage?.trim() ?? '';
+      final lastMessage = rawMessage.isNotEmpty
+          ? rawMessage
+          : 'Start a conversation';
 
-      return ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 4,
-          vertical: 8,
-        ),
-        leading: CircleAvatar(
-          radius: 27,
-          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
-          child: otherUser?.photoUrl != null &&
-              otherUser!.photoUrl!.isNotEmpty
-              ? ClipOval(
-            child: Image.network(
-              otherUser.photoUrl!,
-              width: 54,
-              height: 54,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(
-                  Icons.person_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 30,
-                );
-              },
-            ),
-          )
-              : Icon(
-            Icons.person_rounded,
-            color: theme.colorScheme.primary,
-            size: 30,
-          ),
-        ),
-        title: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Text(
-            lastMessage != null && lastMessage.isNotEmpty
-                ? lastMessage
-                : 'Start a conversation',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+      final isMyMessage =
+          conversation.lastMessageSenderId == currentUserId &&
+              rawMessage.isNotEmpty;
 
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (unreadCount > 0) ...[
-              Container(
-                constraints: const BoxConstraints(
-                  minWidth: 22,
-                  minHeight: 22,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 3,
-                ),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  unreadCount > 99 ? '99+' : '$unreadCount',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onPrimary,
-                    fontWeight: FontWeight.bold,
+      final messagePreview =
+      isMyMessage ? 'You: $lastMessage' : lastMessage;
+
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: otherUser == null
+              ? null
+              : () => _openConversation(conversation, otherUser),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 12,
+            ),
+            child: Row(
+              children: [
+                _buildAvatar(context, otherUser),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        messagePreview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13,
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.normal,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _formatMessageTime(conversation.lastMessageAt),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 10,
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.normal,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildUnreadBadge(context, unreadCount),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(28),
               ),
-              const SizedBox(width: 10),
-            ],
+              child: Icon(
+                Icons.forum_outlined,
+                size: 38,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 22),
             Text(
-              _formatMessageTime(conversation.lastMessageAt),
-              style: theme.textTheme.bodySmall?.copyWith(
+              'Your conversations start here',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              'Find people and start a conversation.\n'
+                  'Your messages will appear here.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                height: 1.6,
                 color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: _openUserSearch,
+              icon: const Icon(Icons.person_search_rounded),
+              label: const Text('Find people'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.colorScheme.primary,
+                side: BorderSide(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.4),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 13,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
 
-        onTap: otherUser == null
-            ? null
-            : () => _openConversation(conversation, otherUser),
-      );
-    });
+  Widget _buildUnreadEmptyState(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.mark_chat_read_outlined,
+            size: 42,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            "You're all caught up",
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'No unread conversations right now.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () {
+              setState(() => _showUnreadOnly = false);
+            },
+            child: const Text('View all messages'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildConversationList(BuildContext context) {
@@ -306,12 +554,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Obx(() {
       final conversations = _conversationController.conversations;
-      final isLoading = _conversationController.isWatchingConversations;
+
+      final isLoading =
+          _conversationController.isWatchingConversations.value;
+
       final error = _conversationController.errorMessage.value;
 
-      if (isLoading.value && conversations.isEmpty) {
-        return const Center(
-          child: CircularProgressIndicator(),
+      final currentUserId =
+          Get.find<AuthController>().currentUser.value?.uid;
+
+      final visibleConversations = _showUnreadOnly
+          ? conversations.where((conversation) {
+        if (currentUserId == null) return false;
+
+        return (conversation.unreadCounts[currentUserId] ?? 0) > 0;
+      }).toList()
+          : conversations.toList();
+
+      if (isLoading && conversations.isEmpty) {
+        return Center(
+          child: CircularProgressIndicator(
+            color: theme.colorScheme.primary,
+          ),
         );
       }
 
@@ -320,9 +584,10 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
-                size: 45,
+                size: 42,
+                color: theme.colorScheme.error,
               ),
               const SizedBox(height: 12),
               Text(
@@ -351,16 +616,22 @@ class _HomeScreenState extends State<HomeScreen> {
         return _buildEmptyState(context);
       }
 
+      if (visibleConversations.isEmpty) {
+        return _buildUnreadEmptyState(context);
+      }
+
       return ListView.separated(
-        itemCount: conversations.length,
+        padding: const EdgeInsets.only(bottom: 20),
+        itemCount: visibleConversations.length,
         separatorBuilder: (context, index) => Divider(
           height: 1,
-          color: theme.dividerColor.withValues(alpha: 0.5),
+          indent: 72,
+          color: theme.dividerColor.withValues(alpha: 0.55),
         ),
         itemBuilder: (context, index) {
           return _buildConversationTile(
             context,
-            conversations[index],
+            visibleConversations[index],
           );
         },
       );
@@ -369,45 +640,45 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Vibely',
-          style: TextStyle(
-            fontSize: 25,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-        ),
-        actions: [
-          IconButton(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout_rounded),
-            tooltip: 'Logout',
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _buildHeader(context),
+              const SizedBox(height: 24),
               _buildSearchBar(context),
-
               const SizedBox(height: 28),
 
-              Text(
-                'Messages',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              // Filters and chat count are now aligned in one row.
+              Obx(() {
+                final conversations = _conversationController.conversations;
 
-              const SizedBox(height: 20),
+                final chatCount = conversations.length;
+
+                final currentUserId =
+                    Get.find<AuthController>().currentUser.value?.uid;
+
+                final unreadCount = currentUserId == null
+                    ? 0
+                    : conversations.where((conversation) {
+                  return (conversation.unreadCounts[currentUserId] ??
+                      0) >
+                      0;
+                }).length;
+
+                return Row(
+                  children: [
+                    _buildFilters(context, unreadCount),
+                    const Spacer(),
+                    _buildSectionHeader(context, chatCount),
+                  ],
+                );
+              }),
+
+              const SizedBox(height: 12),
 
               Expanded(
                 child: _buildConversationList(context),
@@ -415,15 +686,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Get.snackbar(
-            'New Conversation',
-            'Contact selection will be added soon.',
-          );
-        },
-        child: const Icon(Icons.chat_rounded),
       ),
     );
   }

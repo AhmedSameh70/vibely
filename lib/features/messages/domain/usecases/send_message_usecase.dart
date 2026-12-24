@@ -8,11 +8,13 @@ class SendMessageUseCase {
   SendMessageUseCase(this.repository);
 
   Future<void> call({
+    required String messageId,
     required String conversationId,
     required String senderId,
     required String text,
   }) {
     return repository.sendMessage(
+      messageId: messageId,
       conversationId: conversationId,
       senderId: senderId,
       text: text,

@@ -13,9 +13,14 @@ class DarkTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.dark,
-        primary: AppColors.primary,
+      ).copyWith(
+        primary: AppColors.secondary,
+        onPrimary: Colors.white,
         secondary: AppColors.secondary,
+        onSecondary: Colors.white,
+        tertiary: AppColors.tertiary,
         surface: AppColors.darkSurface,
+        onSurface: AppColors.darkText,
         error: AppColors.error,
       ),
 
@@ -25,6 +30,7 @@ class DarkTheme {
         backgroundColor: AppColors.darkBackground,
         foregroundColor: AppColors.darkText,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
       ),
 
@@ -53,7 +59,7 @@ class DarkTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(
-            color: AppColors.primary,
+            color: AppColors.secondary,
             width: 1.5,
           ),
         ),
@@ -62,7 +68,7 @@ class DarkTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.darkBackground,
+          foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 54),
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -91,6 +97,8 @@ class DarkTheme {
           color: AppColors.darkSecondaryText,
         ),
       ),
+
+      dividerColor: AppColors.borderDark,
     );
   }
 }

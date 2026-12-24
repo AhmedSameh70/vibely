@@ -42,6 +42,7 @@ class ConversationRemoteDataSource {
       final conversation = ConversationModel(
         id: conversationId,
         participantIds: participantIds,
+        lastMessageAt: now,
         unreadCounts: {
           for (final userId in participantIds) userId: 0,
         },

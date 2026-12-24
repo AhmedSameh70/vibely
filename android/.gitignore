@@ -1,8 +1,14 @@
-gradle-wrapper.jar
+```gitignore
+# Keep Gradle Wrapper JAR in version control
+!gradle/wrapper/gradle-wrapper.jar
+
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
+
+# Keep Gradle Wrapper scripts in version control
+!/gradlew
+!/gradlew.bat
+
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
@@ -12,3 +18,4 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+```
